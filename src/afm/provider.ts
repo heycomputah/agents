@@ -13,12 +13,12 @@ import {
 	parseProviderOptions,
 } from "@ai-sdk/provider-utils";
 import { convertToAfmRequest } from "./convert.ts";
-import { convertEvents } from "./stream.ts";
 import {
 	type AfmModelId,
 	AfmOptions,
 	type AfmProviderSettings,
-} from "./types.ts";
+} from "./options.ts";
+import { convertEvents } from "./stream.ts";
 
 const provider = "afm";
 
@@ -32,21 +32,16 @@ export interface AfmProvider extends ProviderV4 {
 }
 
 /**
- * Apple Foundation Models, through afmize: `@afmize/node` by default, or the
- * client in `settings.afmize`.
+ * Apple Foundation Models, through the afmize client in `settings.host`.
  */
-export function createAfmProvider(
-	settings: AfmProviderSettings = {},
-): AfmProvider {
+export function createAfm(settings: AfmProviderSettings = {}): AfmProvider {
 	let client: Promise<AfmizeClient> | undefined;
-	// `@afmize/node` resolves to a stub in a browser build, so the default
-	// costs a webview nothing.
 	const getClient = () =>
 		(client ??= (async () => {
-			const { afmize } = settings;
-			if (typeof afmize === "function") return afmize();
-			if (afmize) return afmize;
-			return (await import("@afmize/node")).createAfmize();
+			const chosen = settings.host;
+			if (typeof chosen === "function") return chosen();
+			if (chosen) return chosen;
+			throw new Error("Missing host. Use `createLocalHost()`.");
 		})());
 
 	const languageModel = (modelId: AfmModelId): LanguageModelV4 => {
@@ -159,6 +154,3 @@ export function createAfmProvider(
 		},
 	});
 }
-
-/** Apple Foundation Models through `@afmize/node`. */
-export const afm: AfmProvider = createAfmProvider();

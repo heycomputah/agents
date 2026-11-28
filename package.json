@@ -1,7 +1,7 @@
 {
-	"name": "@ryangarber/ai-sdk-providers",
+	"name": "@computah/agents",
 	"version": "0.2.0",
-	"description": "A collection of providers for AI SDK.",
+	"description": "AI SDK providers for Claude Claude, Codex, Cursor, Apple on-device, and more.",
 	"files": [
 		"dist"
 	],
@@ -9,6 +9,10 @@
 		"./afm": {
 			"types": "./dist/afm/index.d.mts",
 			"default": "./dist/afm/index.mjs"
+		},
+		"./afm/local": {
+			"types": "./dist/afm/local.d.mts",
+			"default": "./dist/afm/local.mjs"
 		},
 		"./claude": {
 			"types": "./dist/claude/index.d.mts",
@@ -48,14 +52,14 @@
 		"typecheck": "tsc --noEmit",
 		"test": "vitest run",
 		"build": "tsdown",
-		"e2e:claude": "node scripts/claude-e2e.ts",
-		"e2e:codex": "node scripts/codex-e2e.ts",
-		"e2e:cursor": "node scripts/cursor-e2e.ts"
+		"e2e:claude": "node ./scripts/claude-e2e.ts",
+		"e2e:codex": "node ./scripts/codex-e2e.ts",
+		"e2e:cursor": "node ./scripts/cursor-e2e.ts"
 	},
 	"author": "Ryan Garber",
 	"license": "MIT",
 	"repository": {
-		"url": "https://github.com/ryangarber/ai-sdk-providers.git"
+		"url": "git+https://github.com/heycomputah/agents.git"
 	},
 	"devEngines": {
 		"runtime": {
@@ -66,22 +70,22 @@
 	},
 	"packageManager": "pnpm@12.23.0+sha512.02da94ffaf133f46074322afe552f90d40b5f71ae259aefbccdacc5085b1d617e98d65e0131f5748b9b67445978ee5055d7d59a473f1eef0d504854fefcd5975",
 	"devDependencies": {
-		"@biomejs/biome": "^2.6.8",
-		"@types/node": "^26.6.6",
-		"ai": "7.0.180",
+		"@biomejs/biome": "^2.6.9",
+		"@types/node": "^26.6.11",
+		"ai": "7.0.183",
 		"knip": "^6.48.0",
 		"koffi": "^3.3.8",
 		"tsdown": "^0.23.7",
 		"typescript": "7.1.0-beta",
-		"vitest": "^5.1.1",
+		"vitest": "^5.1.2",
 		"zod": "^4.6.7"
 	},
 	"dependencies": {
 		"@afmize/node": "^1.1.0",
 		"@ai-sdk/provider": "^4.0.39",
-		"@ai-sdk/provider-utils": "^5.0.83",
-		"@anthropic-ai/claude-agent-sdk": "^0.3.331",
-		"@cursor/sdk": "^1.4.2"
+		"@ai-sdk/provider-utils": "^5.0.85",
+		"@anthropic-ai/claude-agent-sdk": "^0.3.332",
+		"@cursor/sdk": "^1.5.2"
 	},
 	"peerDependencies": {
 		"zod": "^4.1.8"

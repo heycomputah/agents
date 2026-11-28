@@ -12,6 +12,8 @@
 		"isolatedModules": true,
 		"allowImportingTsExtensions": true,
 		"forceConsistentCasingInFileNames": true,
+		"declaration": true,
+		"declarationMap": true,
 		"types": ["node", "vitest/globals"],
 		"noEmit": true
 	},

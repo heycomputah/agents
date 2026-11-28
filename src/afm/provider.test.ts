@@ -3,9 +3,9 @@ import type {
 	LanguageModelV4Message,
 	LanguageModelV4StreamPart,
 } from "@ai-sdk/provider";
-import { createAfmProvider } from "#afm/provider.ts";
+import type { AfmOptions } from "#afm/options.ts";
+import { createAfm } from "#afm/provider.ts";
 import { AfmError } from "#afm/stream.ts";
-import type { AfmOptions } from "#afm/types.ts";
 
 /** A client that answers every request with `events`, keeping the requests. */
 const fake = (events: AfmEvent[]) => {
@@ -40,7 +40,7 @@ describe("afm/provider", () => {
 			{ type: "stream-start" },
 			{ type: "finish", finishReason: "stop" },
 		]);
-		const { warnings } = await createAfmProvider({ afmize: client })(
+		const { warnings } = await createAfm({ host: client })(
 			"on-device",
 		).doGenerate({
 			prompt: [
@@ -113,15 +113,15 @@ describe("afm/provider", () => {
 		const { client, requests } = fake([
 			{ type: "finish", finishReason: "stop" },
 		]);
-		await createAfmProvider({ afmize: () => client })(
-			"private-cloud-compute",
-		).doGenerate({
-			prompt: [user("Hi")],
-			reasoning: "high",
-			providerOptions: {
-				afm: { reasoningLevel: "light" } satisfies AfmOptions,
+		await createAfm({ host: () => client })("private-cloud-compute").doGenerate(
+			{
+				prompt: [user("Hi")],
+				reasoning: "high",
+				providerOptions: {
+					afm: { reasoningLevel: "light" } satisfies AfmOptions,
+				},
 			},
-		});
+		);
 		expect(requests[0]?.reasoningLevel).toBe("light");
 	});
 
@@ -149,9 +149,9 @@ describe("afm/provider", () => {
 				},
 			},
 		]);
-		const { stream } = await createAfmProvider({ afmize: client })(
-			"on-device",
-		).doStream({ prompt: [user("Hi")] });
+		const { stream } = await createAfm({ host: client })("on-device").doStream({
+			prompt: [user("Hi")],
+		});
 
 		expect((await read(stream)).map((part) => part.type)).toEqual([
 			"stream-start",
@@ -169,9 +169,9 @@ describe("afm/provider", () => {
 			"finish",
 		]);
 
-		const result = await createAfmProvider({ afmize: client })(
-			"on-device",
-		).doGenerate({ prompt: [user("Hi")] });
+		const result = await createAfm({ host: client })("on-device").doGenerate({
+			prompt: [user("Hi")],
+		});
 		expect(result.content).toEqual([
 			{ type: "reasoning", text: "Hmm" },
 			{ type: "text", text: "Hello" },
@@ -205,7 +205,7 @@ describe("afm/provider", () => {
 			{ type: "error", code: "guardrail-violation", message: "no" },
 			{ type: "finish", finishReason: "error" },
 		]);
-		const model = createAfmProvider({ afmize: client })("on-device");
+		const model = createAfm({ host: client })("on-device");
 
 		const parts = await read(
 			(await model.doStream({ prompt: [user("Hi")] })).stream,
@@ -222,28 +222,31 @@ describe("afm/provider", () => {
 
 	it("rejects unknown models", () => {
 		expect(() =>
-			createAfmProvider({ afmize: fake([]).client })("gpt" as never),
+			createAfm({ host: fake([]).client })("gpt" as never),
 		).toThrow();
 	});
 });
 
 // Through @afmize/node, the default, against the model itself.
-describe.runIf(process.platform === "darwin")("afm/provider (live)", () => {
-	const afm = createAfmProvider();
+describe.runIf(process.platform === "darwin")(
+	"afm/provider (live)",
+	async () => {
+		const { afm } = await import("#afm/local.ts");
 
-	it("generates a response, where Apple Intelligence is on", async ({
-		skip,
-	}) => {
-		const { onDevice } = await afm.availability();
-		if (!onDevice.available) skip(onDevice.reason);
+		it("generates a response, where Apple Intelligence is on", async ({
+			skip,
+		}) => {
+			const { onDevice } = await afm.availability();
+			if (!onDevice.available) skip(onDevice.reason);
 
-		const result = await afm("on-device").doGenerate({
-			prompt: [user("Say hello in three words.")],
-			maxOutputTokens: 32,
+			const result = await afm("on-device").doGenerate({
+				prompt: [user("Say hello in three words.")],
+				maxOutputTokens: 32,
+			});
+			expect(result.finishReason.unified).toBe("stop");
+			expect(result.content).toEqual([
+				expect.objectContaining({ type: "text", text: expect.any(String) }),
+			]);
 		});
-		expect(result.finishReason.unified).toBe("stop");
-		expect(result.content).toEqual([
-			expect.objectContaining({ type: "text", text: expect.any(String) }),
-		]);
-	});
-});
+	},
+);

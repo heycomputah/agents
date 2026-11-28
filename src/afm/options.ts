@@ -17,10 +17,9 @@ export type AfmOptions = z.infer<typeof AfmOptions>;
 export interface AfmProviderSettings {
 	/**
 	 * How to reach afmize: a client, or a function that makes one on first
-	 * use. Defaults to `@afmize/node`'s, which loads afmize's prebuilt library
-	 * under Bun or Node on macOS. In a Capacitor app on iOS, pass
-	 * `@afmize/capacitor`'s `createAfmize()`; anything else implementing
-	 * {@link AfmizeClient} works too, e.g. a webview's over its host's IPC.
+	 * use. Most often `@afmize/node` or `@afmize/capacitor`'s
+	 * `createAfmize()`; anything else implementing {@link AfmizeClient}
+	 * works too, e.g. a webview's over its host's IPC.
 	 */
-	afmize?: AfmizeClient | (() => AfmizeClient | Promise<AfmizeClient>);
+	host?: AfmizeClient | (() => AfmizeClient | Promise<AfmizeClient>);
 }

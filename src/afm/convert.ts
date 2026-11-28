@@ -6,7 +6,7 @@ import type {
 	SharedV4Warning,
 } from "@ai-sdk/provider";
 import { convertToBase64 } from "@ai-sdk/provider-utils";
-import type { AfmModelId, AfmOptions } from "./types.ts";
+import type { AfmModelId, AfmOptions } from "./options.ts";
 
 type Reasoning = NonNullable<LanguageModelV4CallOptions["reasoning"]>;
 

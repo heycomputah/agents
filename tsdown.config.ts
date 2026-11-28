@@ -3,6 +3,7 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
 	entry: [
 		"src/afm/index.ts",
+		"src/afm/local.ts",
 		"src/claude/index.ts",
 		"src/claude/local.ts",
 		"src/codex/index.ts",
