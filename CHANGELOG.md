@@ -1,3 +1,10 @@
+## v0.2.1 (2026-11-28)
+
+### Other
+
+- rename package, organize exports, add docs ([91ebcbe](https://github.com/heycomputah/agents/commit/91ebcbe47f7d95298c864b1985de32905b5a676d))
+- restore dev engine range ([1513511](https://github.com/heycomputah/agents/commit/1513511e66fef7d08f0fe59c6d75b46a2cdddd20))
+
 ## v0.2.0 (2026-11-24)
 
 ### Breaking Changes
