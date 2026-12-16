@@ -77,9 +77,7 @@ export interface ClaudeCodeStatus {
 
 /** An MCP server a session may use, configured as JSON. */
 export type ClaudeCodeMcpServer =
-	| McpStdioServerConfig
-	| McpSSEServerConfig
-	| McpHttpServerConfig;
+	McpStdioServerConfig | McpSSEServerConfig | McpHttpServerConfig;
 
 /**
  * The Agent SDK's options that are plain data, as a host takes them. Anything

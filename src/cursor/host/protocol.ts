@@ -48,12 +48,7 @@ export interface CursorHost {
 }
 
 export type CursorSettingSource =
-	| "project"
-	| "user"
-	| "team"
-	| "mdm"
-	| "plugins"
-	| "all";
+	"project" | "user" | "team" | "mdm" | "plugins" | "all";
 
 export type CursorMcpServer =
 	| {
@@ -89,8 +84,7 @@ export interface CursorModelSelection {
 }
 
 export type CursorUserImage =
-	| { url: string }
-	| { data: string; mimeType: string };
+	{ url: string } | { data: string; mimeType: string };
 
 /** What a run is sent: text, and images. */
 export interface CursorUserMessage {

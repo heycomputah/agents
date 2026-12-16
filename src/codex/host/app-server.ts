@@ -5,12 +5,7 @@
  */
 
 type JsonValue =
-	| null
-	| boolean
-	| number
-	| string
-	| JsonValue[]
-	| { [key: string]: JsonValue };
+	null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 
 export type CodexReasoningEffort =
 	| "none"
@@ -41,9 +36,7 @@ export type CodexApprovalPolicy =
 	  };
 
 export type CodexSandboxMode =
-	| "read-only"
-	| "workspace-write"
-	| "danger-full-access";
+	"read-only" | "workspace-write" | "danger-full-access";
 
 export interface CodexDynamicToolSpec {
 	type: "function";

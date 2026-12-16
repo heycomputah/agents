@@ -68,24 +68,24 @@
 			"onFail": "download"
 		}
 	},
-	"packageManager": "pnpm@12.23.0+sha512.02da94ffaf133f46074322afe552f90d40b5f71ae259aefbccdacc5085b1d617e98d65e0131f5748b9b67445978ee5055d7d59a473f1eef0d504854fefcd5975",
+	"packageManager": "pnpm@12.29.0+sha512.deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871",
 	"devDependencies": {
-		"@biomejs/biome": "^2.6.9",
-		"@types/node": "^26.6.11",
-		"ai": "7.0.183",
-		"knip": "^6.48.0",
-		"koffi": "^3.3.8",
-		"tsdown": "^0.23.7",
+		"@biomejs/biome": "^2.6.11",
+		"@types/node": "^26.6.12",
+		"ai": "7.1.5",
+		"knip": "^6.56.0",
+		"koffi": "^3.5.0",
+		"tsdown": "^0.23.10",
 		"typescript": "7.1.0-beta",
 		"vitest": "^5.1.2",
 		"zod": "^4.6.7"
 	},
 	"dependencies": {
 		"@afmize/node": "^1.1.0",
-		"@ai-sdk/provider": "^4.0.39",
-		"@ai-sdk/provider-utils": "^5.0.85",
-		"@anthropic-ai/claude-agent-sdk": "^0.3.332",
-		"@cursor/sdk": "^1.5.2"
+		"@ai-sdk/provider": "^4.0.40",
+		"@ai-sdk/provider-utils": "^5.0.92",
+		"@anthropic-ai/claude-agent-sdk": "^0.3.347",
+		"@cursor/sdk": "^1.6.0"
 	},
 	"peerDependencies": {
 		"zod": "^4.1.8"

@@ -30,8 +30,7 @@ export interface CodexHost {
 }
 
 export type CodexResponse =
-	| { result: unknown }
-	| { error: { code: number; message: string } };
+	{ result: unknown } | { error: { code: number; message: string } };
 
 /** A notification or request from the app-server. */
 export interface CodexServerMessage {
