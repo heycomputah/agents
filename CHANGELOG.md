@@ -1,3 +1,9 @@
+## v0.2.3 (2026-12-20)
+
+### Other
+
+- bump dependencies ([668b67f](https://github.com/heycomputah/agents/commit/668b67f123d621ac3ecec7c70ceef5fd8a6c688d))
+
 ## v0.2.2 (2026-12-16)
 
 ### Other
