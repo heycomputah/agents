@@ -1,7 +1,7 @@
 {
 	"name": "@computah/agents",
 	"version": "0.2.3",
-	"description": "AI SDK providers for Claude Claude, Codex, Cursor, Apple on-device, and more.",
+	"description": "AI SDK providers for Claude Code, Codex, Cursor, Antigravity, Apple on-device, and more.",
 	"files": [
 		"dist"
 	],
@@ -13,6 +13,14 @@
 		"./afm/local": {
 			"types": "./dist/afm/local.d.mts",
 			"default": "./dist/afm/local.mjs"
+		},
+		"./antigravity": {
+			"types": "./dist/antigravity/index.d.mts",
+			"default": "./dist/antigravity/index.mjs"
+		},
+		"./antigravity/local": {
+			"types": "./dist/antigravity/local.d.mts",
+			"default": "./dist/antigravity/local.mjs"
 		},
 		"./claude": {
 			"types": "./dist/claude/index.d.mts",
@@ -41,6 +49,7 @@
 	},
 	"imports": {
 		"#afm/*": "./src/afm/*",
+		"#antigravity/*": "./src/antigravity/*",
 		"#claude/*": "./src/claude/*",
 		"#codex/*": "./src/codex/*",
 		"#cursor/*": "./src/cursor/*",
@@ -54,7 +63,8 @@
 		"build": "tsdown",
 		"e2e:claude": "node ./scripts/claude-e2e.ts",
 		"e2e:codex": "node ./scripts/codex-e2e.ts",
-		"e2e:cursor": "node ./scripts/cursor-e2e.ts"
+		"e2e:cursor": "node ./scripts/cursor-e2e.ts",
+		"e2e:antigravity": "node ./scripts/antigravity-e2e.ts"
 	},
 	"author": "Ryan Garber",
 	"license": "MIT",
@@ -111,6 +121,8 @@
 		"gpt",
 		"antigravity",
 		"agy",
-		"gemini"
+		"gemini",
+		"google-antigravity",
+		"acp"
 	]
 }

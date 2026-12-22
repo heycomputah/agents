@@ -4,6 +4,8 @@ export default defineConfig({
 	entry: [
 		"src/afm/index.ts",
 		"src/afm/local.ts",
+		"src/antigravity/index.ts",
+		"src/antigravity/local.ts",
 		"src/claude/index.ts",
 		"src/claude/local.ts",
 		"src/codex/index.ts",
