@@ -1,3 +1,9 @@
+## v0.2.4 (2026-12-22)
+
+### Features
+
+- antigravity provider ([7d7b94f](https://github.com/heycomputah/agents/commit/7d7b94f00f349e2476ed721c03d51bc7455c838c))
+
 ## v0.2.3 (2026-12-20)
 
 ### Other
