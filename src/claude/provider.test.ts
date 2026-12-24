@@ -1200,6 +1200,50 @@ describe("claude/provider", () => {
 		).toMatchObject([{ toolCallId: "ag" }, { toolCallId: "ag2" }]);
 	});
 
+	it("takes a result kept before a later part of the same step", async () => {
+		const { host, runs } = fakeHost();
+		const model = createClaudeCode({ host })("haiku");
+		const prompt: LanguageModelV4Prompt = [user("Research")];
+		const first = await model.doStream(call({ prompt, tools: [weather] }));
+		const run = runs[0];
+		run.emit(
+			init("s1"),
+			...toolTurn("m1", "u1", {
+				id: "w1",
+				name: "mcp__ai-sdk__get_weather",
+				input: { city: "Paris" },
+			}),
+			{
+				type: "tool-call",
+				id: "q-w1",
+				toolUseId: "w1",
+				name: "get_weather",
+				input: { city: "Paris" },
+			},
+		);
+		const asked = toMessage(await read(first.stream));
+		// A built-in's result streamed in the step, which a caller can keep after
+		// those of its own tools: the last message is then this provider's.
+		prompt.push(asked, weatherResult("w1"), {
+			role: "assistant",
+			content: [
+				{
+					type: "tool-result",
+					toolCallId: "sh",
+					toolName: "Bash",
+					output: { type: "text", value: "ok" },
+					providerOptions: { claudeCode: { sessionId: "s1", cursor: "u1" } },
+				},
+			],
+		});
+		await model.doStream(call({ prompt, tools: [weather] }));
+		expect(run.answers.get("q-w1")).toEqual({
+			type: "tool-result",
+			content: [{ type: "text", text: "Sunny" }],
+			isError: false,
+		});
+	});
+
 	it("leaves a subagent's calls out of a saved session's answers", async () => {
 		const { host, runs } = fakeHost(["s1"]);
 		const model = createClaudeCode({ host })("haiku");

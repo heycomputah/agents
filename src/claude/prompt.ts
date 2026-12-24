@@ -71,6 +71,7 @@ const isOwn = (message: LanguageModelV4Message) =>
 
 /** What came after the cursor, by what each has to go to. */
 export interface Tail {
+	/** Every result in the prompt, before the cursor too. */
 	results: LanguageModelV4ToolResultPart[];
 	approvals: LanguageModelV4ToolApprovalResponsePart[];
 	/**
@@ -82,12 +83,18 @@ export interface Tail {
 
 export function getTail(prompt: LanguageModelV4Prompt, from: number): Tail {
 	const tail: Tail = { results: [], approvals: [], messages: [] };
+	// Results count wherever they are: a step can hold the caller's calls beside
+	// Claude Code's own, whose results may be kept after the caller's. Calls
+	// answered already take no notice of theirs.
+	for (const message of prompt)
+		if (message.role === "tool")
+			for (const part of message.content)
+				if (part.type === "tool-result") tail.results.push(part);
 	for (const message of prompt.slice(from)) {
 		if (message.role === "system") continue;
 		if (message.role === "tool") {
 			for (const part of message.content)
-				if (part.type === "tool-result") tail.results.push(part);
-				else tail.approvals.push(part);
+				if (part.type !== "tool-result") tail.approvals.push(part);
 			continue;
 		}
 		if (message.role === "assistant" && isOwn(message)) continue;
