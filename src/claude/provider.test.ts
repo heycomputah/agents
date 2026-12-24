@@ -1022,6 +1022,216 @@ describe("claude/provider", () => {
 		});
 	});
 
+	/** A subagent's message, under the call that started it. */
+	const subagentMessage = (
+		type: "assistant" | "user",
+		parent: string,
+		content: unknown[],
+	): ClaudeCodeHostEvent => ({
+		type: "message",
+		message: {
+			type,
+			uuid: crypto.randomUUID(),
+			parent_tool_use_id: parent,
+			message: { id: crypto.randomUUID(), role: type, content },
+		} as never,
+	});
+
+	/** A subagent's call to the caller's weather tool, and the host's ask for it. */
+	const subagentCall = (parent: string, id: string): ClaudeCodeHostEvent[] => [
+		subagentMessage("assistant", parent, [
+			{
+				type: "tool_use",
+				id,
+				name: "mcp__ai-sdk__get_weather",
+				input: { city: "Paris" },
+			},
+		]),
+		{
+			type: "tool-start",
+			toolUseId: id,
+			name: "mcp__ai-sdk__get_weather",
+			agentId: parent,
+		},
+		{
+			type: "tool-call",
+			id: `q-${id}`,
+			toolUseId: id,
+			name: "get_weather",
+			input: { city: "Paris" },
+		},
+	];
+
+	const weatherResult = (...ids: string[]): LanguageModelV4Message => ({
+		role: "tool",
+		content: ids.map((toolCallId) => ({
+			type: "tool-result",
+			toolCallId,
+			toolName: "get_weather",
+			output: { type: "text", value: "Sunny" },
+		})),
+	});
+
+	it("hands background subagents' calls of the caller's tools to the caller", async () => {
+		const { host, runs } = fakeHost();
+		const model = createClaudeCode({ host })("haiku");
+		const prompt: LanguageModelV4Prompt = [user("Research")];
+		const first = await model.doStream(call({ prompt, tools: [weather] }));
+		const run = runs[0];
+		run.emit(
+			init("s1"),
+			...toolTurn("m1", "u1", { id: "ag", name: "Agent", input: {} }),
+			task("task_started", { tool_use_id: "ag", is_backgrounded: true }),
+			userResult("u2", "ag", [{ type: "text", text: "Launched" }]),
+			...toolTurn("m2", "u3", { id: "ag2", name: "Agent", input: {} }),
+			task("task_started", {
+				task_id: "t2",
+				tool_use_id: "ag2",
+				is_backgrounded: true,
+			}),
+			userResult("u4", "ag2", [{ type: "text", text: "Launched" }]),
+			...textTurn("m3", "u5", "Waiting on them."),
+			result("s1"),
+		);
+		prompt.push(toMessage(await read(first.stream)));
+		for (let i = 0; i < 2; i++)
+			prompt.push(
+				toMessage(
+					await read(
+						(await model.doStream(call({ prompt, tools: [weather] }))).stream,
+					),
+				),
+			);
+
+		const second = await model.doStream(call({ prompt, tools: [weather] }));
+		run.emit(...subagentCall("ag", "w1"), ...subagentCall("ag2", "w2"));
+		const asked = await read(second.stream);
+		const calls = asked.filter((p) => p.type === "tool-call");
+		expect(calls).toMatchObject([
+			{
+				toolCallId: "w1",
+				toolName: "get_weather",
+				input: '{"city":"Paris"}',
+				providerMetadata: { claudeCode: { parentToolCallId: "ag" } },
+			},
+			{
+				toolCallId: "w2",
+				providerMetadata: { claudeCode: { parentToolCallId: "ag2" } },
+			},
+		]);
+		expect(calls[0].providerExecuted).toBeUndefined();
+		expect(finishOf(asked).finishReason.unified).toBe("tool-calls");
+		expect(finishOf(asked).providerMetadata?.claudeCode).toMatchObject({
+			awaiting: ["tools"],
+		});
+		prompt.push(toMessage(asked), weatherResult("w1", "w2"));
+
+		const third = await model.doStream(call({ prompt, tools: [weather] }));
+		expect(run.answers.get("q-w1")).toEqual({
+			type: "tool-result",
+			content: [{ type: "text", text: "Sunny" }],
+			isError: false,
+		});
+		expect(run.answers.has("q-w2")).toBe(true);
+		run.emit(
+			subagentMessage("user", "ag", [
+				{ type: "tool_result", tool_use_id: "w1", content: "Sunny" },
+			]),
+			task("task_notification", {
+				tool_use_id: "ag",
+				status: "completed",
+				summary: "It's sunny",
+			}),
+			...textTurn("m4", "u6", "Sunny."),
+			result("s1"),
+		);
+		const last = await read(third.stream);
+		// The caller has its result already: only the subagent's progress is said.
+		expect(
+			last.filter((p) => p.type === "tool-result" && p.toolCallId === "w1"),
+		).toEqual([]);
+		// Nothing was sent to the main conversation on the subagents' behalf.
+		expect(run.sent).toEqual([]);
+		expect(runs).toHaveLength(1);
+	});
+
+	it("hands over a foreground subagent's call while another still works", async () => {
+		const { host, runs } = fakeHost();
+		const model = createClaudeCode({ host })("haiku");
+		const prompt: LanguageModelV4Prompt = [user("Research")];
+		const first = await model.doStream(call({ prompt, tools: [weather] }));
+		const run = runs[0];
+		run.emit(
+			init("s1"),
+			...toolTurn("m1", "u1", { id: "ag", name: "Agent", input: {} }),
+			{ type: "tool-start", toolUseId: "ag", name: "Agent" },
+			{ type: "tool-start", toolUseId: "ag2", name: "Agent" },
+			{
+				type: "message",
+				message: {
+					type: "assistant",
+					uuid: "u1b",
+					parent_tool_use_id: null,
+					message: {
+						id: "m1",
+						content: [
+							{ type: "tool_use", id: "ag2", name: "Agent", input: {} },
+						],
+					},
+				} as never,
+			},
+			...subagentCall("ag", "w1"),
+		);
+		const asked = await read(first.stream);
+		expect(finishOf(asked).providerMetadata?.claudeCode).toMatchObject({
+			awaiting: ["tools"],
+		});
+		prompt.push(toMessage(asked), weatherResult("w1"));
+		const second = await model.doStream(call({ prompt, tools: [weather] }));
+		expect(run.answers.has("q-w1")).toBe(true);
+		run.emit(
+			userResult("u2", "ag", "Sunny"),
+			userResult("u3", "ag2", "Done"),
+			...textTurn("m2", "u4", "Sunny."),
+			result("s1"),
+		);
+		expect(
+			(await read(second.stream)).filter((p) => p.type === "tool-result"),
+		).toMatchObject([{ toolCallId: "ag" }, { toolCallId: "ag2" }]);
+	});
+
+	it("leaves a subagent's calls out of a saved session's answers", async () => {
+		const { host, runs } = fakeHost(["s1"]);
+		const model = createClaudeCode({ host })("haiku");
+		const at = { sessionId: "s1", cursor: "u1" };
+		await model.doStream(
+			call({
+				tools: [weather],
+				prompt: [
+					user("Research"),
+					{
+						role: "assistant",
+						content: [
+							{
+								type: "tool-call",
+								toolCallId: "w1",
+								toolName: "get_weather",
+								input: {},
+								providerOptions: {
+									claudeCode: { ...at, parentToolCallId: "ag" },
+								},
+							},
+						],
+					},
+					weatherResult("w1"),
+					user("Go on"),
+				],
+			}),
+		);
+		expect(runs[0].request.options.resume).toBe("s1");
+		expect(JSON.stringify(runs[0].request.prompt)).not.toContain("w1");
+	});
+
 	it("reports background work finishing, then streams the turn it brings", async () => {
 		const { host, runs } = fakeHost();
 		const model = createClaudeCode({ host })("haiku");

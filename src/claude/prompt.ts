@@ -104,7 +104,8 @@ export const getSystem = (prompt: LanguageModelV4Prompt) =>
 
 /**
  * Calls made in the session up to the cursor that it never saw answered, in
- * order: they need a result before the session can go on from there.
+ * order: they need a result before the session can go on from there. A
+ * subagent's calls are its own conversation's, so not among them.
  */
 export function getDangling(
 	prompt: LanguageModelV4Prompt,
@@ -115,8 +116,11 @@ export function getDangling(
 		if (message.role === "user") calls.clear();
 		if (message.role === "assistant")
 			for (const part of message.content) {
-				if (part.type === "tool-call" && metadataOf(part.providerOptions))
-					calls.set(part.toolCallId, part.toolName);
+				if (part.type === "tool-call") {
+					const metadata = metadataOf(part.providerOptions);
+					if (metadata && !metadata.parentToolCallId)
+						calls.set(part.toolCallId, part.toolName);
+				}
 				if (part.type === "tool-result") calls.delete(part.toolCallId);
 			}
 		if (message.role === "tool")

@@ -532,11 +532,16 @@ export class Session {
 	private tally() {
 		let waiting = 0;
 		let open = 0;
+		/** Whether a subagent waits on the caller to run a tool. */
+		let delegated = false;
 		const blocked = new Set<string>();
 		for (const call of this.calls.values()) {
 			if (call.state === "waiting") {
 				waiting++;
-				if (call.parent) blocked.add(call.parent);
+				if (call.parent) {
+					blocked.add(call.parent);
+					if (call.kind === "client") delegated = true;
+				}
 			} else if (call.state === "open" && !call.parent) open++;
 		}
 		let running = 0;
@@ -545,7 +550,7 @@ export class Session {
 			if (call?.kind === "builtin" && !blocked.has(id) && call.state === "open")
 				running++;
 		}
-		return { waiting, open, running };
+		return { waiting, open, running, delegated };
 	}
 
 	/** Streams one step: what is buffered, then on until the step ends. */
@@ -574,7 +579,7 @@ export class Session {
 					!this.events.length
 				)
 					break;
-				const { waiting, open, running } = this.tally();
+				const { waiting, open, running, delegated } = this.tally();
 				if (!step.turnOpen) {
 					if (step.result) {
 						if (this.owed) yield* this.awaitOwed(step);
@@ -589,7 +594,10 @@ export class Session {
 					)
 						break;
 				}
-				const settling = !step.turnOpen && waiting > 0 && running === 0;
+				// A subagent's call isn't held up by what runs beside it, which can
+				// take as long as another subagent does: that goes on meanwhile.
+				const settling =
+					!step.turnOpen && waiting > 0 && (running === 0 || delegated);
 				const event = await this.next(
 					settling ? SETTLE_MS : undefined,
 					ctx.abortSignal,
@@ -1040,6 +1048,12 @@ export class Session {
 						toolName: call.toolName,
 						input: block.input,
 					});
+					// The caller's to run, as the main conversation's are: Claude Code
+					// has the subagent wait on it.
+					if (call.kind === "client" && call.announced === undefined) {
+						yield this.callPart(call);
+						call.state = "waiting";
+					}
 				}
 			}
 			if (!content.length) return;
@@ -1066,7 +1080,8 @@ export class Session {
 					this.asks.delete(call.id);
 					call.state = "done";
 					// Streamed on its own when it was asked about: its result is too.
-					if (call.announced !== undefined)
+					// The caller's own calls got theirs from the caller.
+					if (call.kind === "builtin" && call.announced !== undefined)
 						yield {
 							type: "tool-result",
 							toolCallId: call.id,
@@ -1139,7 +1154,7 @@ export class Session {
 			yield { type: "text-end", id, providerMetadata: this.metadata() };
 		}
 
-		const { waiting } = this.tally();
+		const { waiting, delegated } = this.tally();
 		const awaiting: ClaudeCodeAwaiting[] = [];
 		let unified: LanguageModelV4FinishReason["unified"];
 		let error: string | undefined = this.error;
@@ -1152,6 +1167,11 @@ export class Session {
 				: (finishReasons[step.stopReason ?? result.stop_reason ?? ""] ??
 					"stop");
 			if (unified === "tool-calls") unified = "stop";
+			// The main conversation is done for now, but a subagent of it isn't.
+			if (delegated) {
+				if (unified === "stop") unified = "tool-calls";
+				awaiting.push("tools");
+			}
 			if (this.background.size || step.more) awaiting.push("background");
 		} else if (step.aborted) unified = "other";
 		else if (this.ended) {
