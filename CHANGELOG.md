@@ -1,3 +1,13 @@
+## v0.2.5 (2026-12-24)
+
+### Bug Fixes
+
+- **claude:** prevent subagent hang after custom tool result ([92756ef](https://github.com/heycomputah/agents/commit/92756ef06c4100cda5b72eabb87c8cb328cdf6d4))
+
+### Other
+
+- bump dependencies ([7c52c0f](https://github.com/heycomputah/agents/commit/7c52c0f3ef44ca4f0eab3fceb4250f49b896a690))
+
 ## v0.2.4 (2026-12-22)
 
 ### Features
