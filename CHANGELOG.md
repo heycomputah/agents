@@ -1,3 +1,9 @@
+## v0.2.6 (2026-12-24)
+
+### Bug Fixes
+
+- **claude:** prevent empty result from combining native, custom tools ([7e4fc73](https://github.com/heycomputah/agents/commit/7e4fc73ca8ee06fdfa0acaf75b983e823f902559))
+
 ## v0.2.5 (2026-12-24)
 
 ### Bug Fixes
